@@ -59,6 +59,12 @@ Clicking **Export PDF** on that page produces an [A4-ready PDF](examples/report.
 Requires Python 3.11 or later.
 
 ```bash
+pip install aegisaws
+```
+
+Or from source:
+
+```bash
 git clone https://github.com/davigarciia/aegisaws.git
 cd aegisaws
 pip install .
@@ -202,7 +208,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: pip install "git+https://github.com/davigarciia/aegisaws.git"
+      - run: pip install aegisaws
       - run: aegis --regions all --fail-on high
 ```
 
