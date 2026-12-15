@@ -248,6 +248,12 @@ def render_html(report: Report, show_passed: bool = False, show_account_id: bool
     score = report.score()
     color = GRADE_COLORS[score.grade]
     account = report.account_id if show_account_id else _redact_account(report.account_id)
+
+    def scrub(text: str) -> str:
+        # The account ID can also show up inside a resource ARN or a check's
+        # details, not just in the header; redact it there too when hiding it.
+        return text if show_account_id else text.replace(report.account_id, account)
+
     failed = Counter(f.severity for f in report.findings if f.status == Status.FAIL)
     chips = "".join(
         f'<span class="chip" style="color:{SEVERITY_HTML_COLORS[sev]}">'
@@ -262,8 +268,8 @@ def render_html(report: Report, show_passed: bool = False, show_account_id: bool
         f"<td>{html.escape(f.severity.value)}</td>"
         f"<td>{html.escape(f.check_id)}</td>"
         f"<td>{html.escape(f.region)}</td>"
-        f"<td>{html.escape(f.resource)}</td>"
-        f"<td>{html.escape(f.details)}</td>"
+        f"<td>{html.escape(scrub(f.resource))}</td>"
+        f"<td>{html.escape(scrub(f.details))}</td>"
         "</tr>"
         for f in findings
     )

@@ -64,6 +64,24 @@ def test_html_redacts_account_id_by_default():
     assert ACCOUNT_ID[-4:] in rendered
 
 
+def test_html_redacts_account_id_inside_resource_and_details():
+    report = Report(
+        ACCOUNT_ID,
+        ["us-east-1"],
+        [
+            finding(
+                "LOG-001",
+                Severity.HIGH,
+                Status.FAIL,
+                resource=f"account/{ACCOUNT_ID}",
+            )
+        ],
+    )
+    rendered = render_html(report)
+    assert ACCOUNT_ID not in rendered
+    assert ACCOUNT_ID[-4:] in rendered  # redacted, but still traceable by its tail
+
+
 def test_html_can_show_full_account_id():
     report = Report(ACCOUNT_ID, ["us-east-1"], [finding("IAM-001", Severity.CRITICAL, Status.PASS)])
     rendered = render_html(report, show_account_id=True)
