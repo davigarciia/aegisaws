@@ -1,6 +1,8 @@
 # Aegis
 
-Ferramenta de linha de comando, open source, que audita os controles essenciais de segurança de uma conta AWS. É **somente leitura**: nunca altera nada na conta.
+🇺🇸 English · 🇧🇷 [Português](README.pt-BR.md)
+
+Open source command-line tool that audits the essential security controls of an AWS account. It is **read-only**: it never changes anything in the account.
 
 ```text
 $ aegis --fail-on high
@@ -39,79 +41,79 @@ Recommendations:
 Summary: 6 FAIL, 0 WARN, 7 PASS
 ```
 
-## Instalação
+## Installation
 
-Requer Python 3.11 ou superior.
+Requires Python 3.11 or later.
 
 ```bash
-git clone <url-do-repositorio>
+git clone https://github.com/davigarciia/aegisaws.git
 cd aegisaws
 pip install .
 ```
 
-Com Docker:
+With Docker:
 
 ```bash
 docker build -t aegis .
 docker run --rm -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN aegis --regions us-east-1
 ```
 
-## Uso
+## Usage
 
 ```bash
-aegis                                        # perfil e região padrão
-aegis --profile producao --regions us-east-1 sa-east-1
-aegis --regions all                          # todas as regiões habilitadas na conta
+aegis                                        # default profile and region
+aegis --profile production --regions us-east-1 sa-east-1
+aegis --regions all                          # every region enabled on the account
 aegis --format json > report.json
-aegis --fail-on high                         # falha o pipeline em achados HIGH ou CRITICAL
+aegis --fail-on high                         # fail the pipeline on HIGH or CRITICAL findings
 ```
 
-| Opção | Descrição |
+| Option | Description |
 | :--- | :--- |
-| `--profile` | Perfil da AWS. Sem ele, vale a cadeia padrão de credenciais (variáveis de ambiente, SSO, IAM Role). |
-| `--regions` | Regiões separadas por espaço ou vírgula, ou `all`. Padrão: a região configurada no perfil. |
-| `--format` | `table` (padrão), `json` ou `md`. |
-| `--fail-on` | `critical`, `high`, `medium`, `low` ou `none` (padrão). |
-| `--show-passed` | Mostra também as checagens aprovadas em `table` e `md`. O JSON sempre traz todas. |
+| `--profile` | AWS profile. Without it, the standard AWS credential chain applies (environment variables, SSO, IAM Role). |
+| `--regions` | Regions separated by space or comma, or `all`. Default: the region configured in the profile. |
+| `--format` | `table` (default), `json`, or `md`. |
+| `--fail-on` | `critical`, `high`, `medium`, `low`, or `none` (default). |
+| `--show-passed` | Also list passed checks in `table` and `md`. JSON always includes them. |
 
-Se o Windows bloquear o `aegis.exe` (Smart App Control), use `python -m aegisaws` com as mesmas opções.
+If Windows blocks `aegis.exe` (Smart App Control), use `python -m aegisaws` with the same options.
 
-### Resultados e códigos de saída
+### Results and exit codes
 
-- `PASS`: o controle está atendido.
-- `FAIL`: o controle não está atendido.
-- `WARN`: não foi possível verificar, por exemplo por falta de permissão. A auditoria ficou parcial.
+- `PASS`: the control is satisfied.
+- `FAIL`: the control is not satisfied.
+- `WARN`: could not be verified, for example due to missing permissions. The audit is partial.
 
-| Código | Significado |
+| Code | Meaning |
 | :--- | :--- |
-| `0` | Auditoria concluída, sem falhas no nível de `--fail-on` ou acima |
-| `1` | Há falhas no nível de `--fail-on` ou acima |
-| `2` | A auditoria não pôde ser executada (credenciais, região ou argumentos inválidos) |
+| `0` | Audit completed, no failures at or above `--fail-on` |
+| `1` | There are failures at or above `--fail-on` |
+| `2` | The audit could not run (credentials, region, or invalid arguments) |
 
-Um `WARN` não altera o código de saída. Em CI, confira o aviso exibido em *stderr*.
+A `WARN` does not change the exit code. In CI, check the warning printed to *stderr*.
 
-## Checagens
+## Checks
 
-| ID | Verifica | Severidade |
+| ID | Checks | Severity |
 | :--- | :--- | :--- |
-| `IAM-001` | Conta root sem MFA | CRITICAL |
-| `IAM-002` | Access key ativa criada há mais de 90 dias | HIGH |
-| `IAM-003` | Access key ativa sem uso há mais de 90 dias | MEDIUM |
-| `IAM-004` | Política gerenciada pelo cliente com `*` em Action e Resource | HIGH |
-| `S3-001` | Bucket sem Block Public Access completo, somando as configurações da conta e do bucket | CRITICAL |
-| `S3-002` | Bucket sem criptografia padrão | MEDIUM |
-| `NET-001` | Security Group com SSH (22) ou RDP (3389) aberto à internet, em IPv4 ou IPv6 | CRITICAL |
-| `NET-002` | Security Group com porta de banco (1433, 3306, 5432, 27017) aberta à internet, em IPv4 ou IPv6 | CRITICAL |
-| `LOG-001` | Região sem trilha ativa do CloudTrail com validação de integridade | HIGH |
-| `BAK-001` | Snapshot público de EBS ou RDS, ou região com volumes EBS ou instâncias RDS sem plano no AWS Backup | HIGH |
+| `IAM-001` | Root account without MFA | CRITICAL |
+| `IAM-002` | Active access key created more than 90 days ago | HIGH |
+| `IAM-003` | Active access key unused for more than 90 days | MEDIUM |
+| `IAM-004` | Customer-managed policy with `*` in both Action and Resource | HIGH |
+| `S3-001` | Bucket without full Block Public Access, combining account- and bucket-level settings | CRITICAL |
+| `S3-002` | Bucket without default encryption | MEDIUM |
+| `NET-001` | Security Group open to the internet on SSH (22) or RDP (3389), IPv4 or IPv6 | CRITICAL |
+| `NET-002` | Security Group open to the internet on a database port (1433, 3306, 5432, 27017), IPv4 or IPv6 | CRITICAL |
+| `LOG-001` | Region without an active CloudTrail trail with log file validation | HIGH |
+| `BAK-001` | Public EBS or RDS snapshot, or region with EBS volumes / RDS instances with no AWS Backup plan | HIGH |
 
-Limites conhecidos:
+Known limits:
 
-- `IAM-004` não analisa políticas inline.
-- `BAK-001` confirma que existe um plano de backup, não que ele cobre todos os recursos.
-- `S3-002` raramente falha, porque a AWS criptografa todos os buckets por padrão desde janeiro de 2023.
+- `IAM-004` does not analyze inline policies.
+- `BAK-001` confirms that a backup plan exists, not that it covers every resource.
+- `S3-002` rarely fails, because AWS has encrypted all buckets by default since January 2023.
 
-## Permissões mínimas
+## Minimum permissions
 
 ```json
 {
@@ -152,7 +154,7 @@ Limites conhecidos:
 
 ## GitHub Actions
 
-O exemplo usa OIDC, sem chaves fixas. Substitua o ARN da role e a URL do repositório.
+The example uses OIDC, with no long-lived keys. Replace the role ARN and repository URL.
 
 ```yaml
 name: AWS audit
@@ -177,13 +179,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: pip install "git+<url-do-repositorio>"
+      - run: pip install "git+https://github.com/davigarciia/aegisaws.git"
       - run: aegis --regions all --fail-on high
 ```
 
-Em repositórios públicos, os logs do workflow também são públicos e expõem os achados. Rode a auditoria em um repositório privado.
+In public repositories, workflow logs are also public and expose the findings. Run the audit in a private repository.
 
-## Desenvolvimento
+## Development
 
 ```bash
 python -m venv .venv
@@ -192,8 +194,8 @@ pip install -e ".[dev]"
 ruff check . && ruff format --check . && pytest
 ```
 
-Os testes simulam a AWS com `moto` e não acessam nenhuma conta real.
+Tests simulate AWS with `moto` and never touch a real account.
 
-## Licença
+## License
 
 [Apache 2.0](LICENSE)
