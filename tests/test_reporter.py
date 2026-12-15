@@ -104,3 +104,35 @@ def test_html_shows_score_and_grade():
     rendered = render_html(report)
     assert ">100<" in rendered
     assert ">A<" in rendered
+
+
+def test_html_summarizes_many_regions_instead_of_listing_them():
+    regions = ["us-east-1", "us-east-2", "us-west-1", "us-west-2", "eu-west-1"]
+    report = Report(ACCOUNT_ID, regions, [finding("IAM-001", Severity.CRITICAL, Status.PASS)])
+    rendered = render_html(report)
+    assert "5 regions scanned" in rendered
+    assert "us-east-1" not in rendered
+
+
+def test_html_lists_a_few_regions_directly():
+    report = Report(
+        ACCOUNT_ID, ["us-east-1", "eu-west-1"], [finding("IAM-001", Severity.CRITICAL, Status.PASS)]
+    )
+    rendered = render_html(report)
+    assert "regions: us-east-1, eu-west-1" in rendered
+
+
+def test_html_flags_incomplete_scores():
+    findings = [
+        finding("IAM-001", Severity.CRITICAL, Status.PASS),
+        finding("LOG-001", Severity.HIGH, Status.WARN),
+    ]
+    report = Report(ACCOUNT_ID, ["us-east-1"], findings)
+    rendered = render_html(report)
+    assert "1/2 checks verified" in rendered
+
+
+def test_html_hides_the_verified_caveat_when_the_score_is_complete():
+    report = Report(ACCOUNT_ID, ["us-east-1"], [finding("IAM-001", Severity.CRITICAL, Status.PASS)])
+    rendered = render_html(report)
+    assert "checks verified" not in rendered
