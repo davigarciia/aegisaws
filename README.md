@@ -39,6 +39,7 @@ Recommendations:
   LOG-001: Enable a multi-region CloudTrail trail with log file validation.
   S3-002: Configure default encryption (SSE-S3 or SSE-KMS) on the bucket.
 Summary: 6 FAIL, 0 WARN, 7 PASS
+Score: 38/100 (grade F)
 ```
 
 ## Installation
@@ -66,15 +67,23 @@ aegis --profile production --regions us-east-1 sa-east-1
 aegis --regions all                          # every region enabled on the account
 aegis --format json > report.json
 aegis --fail-on high                         # fail the pipeline on HIGH or CRITICAL findings
+aegis --format html > score.html             # shareable security score card
 ```
 
 | Option | Description |
 | :--- | :--- |
 | `--profile` | AWS profile. Without it, the standard AWS credential chain applies (environment variables, SSO, IAM Role). |
 | `--regions` | Regions separated by space or comma, or `all`. Default: the region configured in the profile. |
-| `--format` | `table` (default), `json`, or `md`. |
+| `--format` | `table` (default), `json`, `md`, or `html`. |
 | `--fail-on` | `critical`, `high`, `medium`, `low`, or `none` (default). |
 | `--show-passed` | Also list passed checks in `table` and `md`. JSON always includes them. |
+| `--show-account-id` | Show the full account ID in `--format html`. Default: redacted (e.g. `••••-••••-9012`), safe to share publicly. |
+
+### Security score
+
+Every run computes a 0-100 score and a letter grade (A-F). The score weighs *checks*, not *resources*: a check counts once whether it found one non-compliant bucket or fifty, so the score reflects how many distinct controls are missing, not the size of the account. Checks that could only return `WARN` (e.g. missing permission) are excluded from the score but reported separately.
+
+`--format html` renders the score as a single self-contained HTML file — a dark, shareable card plus the full findings table — meant to be screenshotted and posted, the same way a credit score gets shared. The account ID is redacted by default so the file is safe to share without exposing it.
 
 If Windows blocks `aegis.exe` (Smart App Control), use `python -m aegisaws` with the same options.
 

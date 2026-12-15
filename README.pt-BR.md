@@ -39,6 +39,7 @@ Recommendations:
   LOG-001: Enable a multi-region CloudTrail trail with log file validation.
   S3-002: Configure default encryption (SSE-S3 or SSE-KMS) on the bucket.
 Summary: 6 FAIL, 0 WARN, 7 PASS
+Score: 38/100 (grade F)
 ```
 
 ## Instalação
@@ -66,15 +67,23 @@ aegis --profile producao --regions us-east-1 sa-east-1
 aegis --regions all                          # todas as regiões habilitadas na conta
 aegis --format json > report.json
 aegis --fail-on high                         # falha o pipeline em achados HIGH ou CRITICAL
+aegis --format html > score.html             # cartão de score compartilhável
 ```
 
 | Opção | Descrição |
 | :--- | :--- |
 | `--profile` | Perfil da AWS. Sem ele, vale a cadeia padrão de credenciais (variáveis de ambiente, SSO, IAM Role). |
 | `--regions` | Regiões separadas por espaço ou vírgula, ou `all`. Padrão: a região configurada no perfil. |
-| `--format` | `table` (padrão), `json` ou `md`. |
+| `--format` | `table` (padrão), `json`, `md` ou `html`. |
 | `--fail-on` | `critical`, `high`, `medium`, `low` ou `none` (padrão). |
 | `--show-passed` | Mostra também as checagens aprovadas em `table` e `md`. O JSON sempre traz todas. |
+| `--show-account-id` | Mostra o ID completo da conta em `--format html`. Padrão: redigido (ex: `••••-••••-9012`), seguro pra compartilhar. |
+
+### Score de segurança
+
+Toda execução calcula um score de 0 a 100 e uma nota de A a F. O score pesa *checagens*, não *recursos*: uma checagem conta uma vez, tenha ela encontrado um bucket não conforme ou cinquenta, então o score reflete quantos controles distintos estão faltando, não o tamanho da conta. Checagens que só puderam retornar `WARN` (ex: permissão faltando) ficam de fora do score, mas são reportadas separadamente.
+
+`--format html` gera o score como um único arquivo HTML autocontido — um cartão escuro e compartilhável, mais a tabela completa de achados — feito pra ser printado e postado, do mesmo jeito que se compartilha um score de crédito. O ID da conta vem redigido por padrão, então o arquivo é seguro pra compartilhar sem expor a conta.
 
 Se o Windows bloquear o `aegis.exe` (Smart App Control), use `python -m aegisaws` com as mesmas opções.
 

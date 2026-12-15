@@ -6,7 +6,7 @@ from rich.console import Console
 from aegisaws import __version__
 from aegisaws.checks import run_all_checks
 from aegisaws.models import AWS_ERRORS, Finding, Severity, Status
-from aegisaws.reporter import Report, print_table, render_json, render_markdown
+from aegisaws.reporter import Report, print_table, render_html, render_json, render_markdown
 from aegisaws.session import create_aws_session, get_account_id, get_enabled_regions
 
 EXIT_OK = 0
@@ -27,7 +27,9 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="REGION",
         help="regions separated by space or comma, or 'all' (default: the region of the profile)",
     )
-    parser.add_argument("--format", choices=["table", "json", "md"], default="table", help="output format")
+    parser.add_argument(
+        "--format", choices=["table", "json", "md", "html"], default="table", help="output format"
+    )
     parser.add_argument(
         "--fail-on",
         type=str.lower,
@@ -37,6 +39,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--show-passed", action="store_true", help="also list passed checks in table/md (json always does)"
+    )
+    parser.add_argument(
+        "--show-account-id",
+        action="store_true",
+        help="show the full account ID in --format html (default: redacted, safe to share)",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return parser
@@ -87,6 +94,8 @@ def main(argv: list[str] | None = None) -> int:
         print(render_json(report))
     elif args.format == "md":
         print(render_markdown(report, args.show_passed))
+    elif args.format == "html":
+        print(render_html(report, args.show_passed, args.show_account_id))
     else:
         print_table(report, Console(), args.show_passed)
 
