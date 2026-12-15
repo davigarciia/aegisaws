@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.env
+.vscode/
+.idea/
+# Audit reports may expose account details
+report*.json
+report*.md
