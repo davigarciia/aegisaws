@@ -42,6 +42,18 @@ Summary: 6 FAIL, 0 WARN, 7 PASS
 Score: 38/100 (grade F)
 ```
 
+## Sample output
+
+The block above is illustrative. Here's an actual scan — account number and access key swapped for safe placeholders, everything else (score, grade, findings) exactly as returned by this version:
+
+<img src="examples/terminal.svg" width="760" alt="aegis --fail-on high, real terminal output">
+
+`aegis --format html` turns the same result into a shareable card:
+
+<img src="examples/score-card.png" width="620" alt="Aegis HTML score card with a security score, grade, and a findings-by-severity donut chart">
+
+Clicking **Export PDF** on that page produces an [A4-ready PDF](examples/report.pdf) in one click — no extra setup. Download [`score-card.html`](examples/score-card.html) and open it yourself to try it live.
+
 ## Installation
 
 Requires Python 3.11 or later.

@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aegis Security Score — ••••-••••-9012</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;800&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+  :root {
+    color-scheme: dark;
+    --aegis-accent: #35e0c2;
+    --aegis-accent-strong: #14b8a6;
+    --aegis-accent-soft: #9df2e2;
+    --aegis-bg: #070b0f;
+    --aegis-surface: #0d1317;
+    --aegis-surface-2: #121a1f;
+    --aegis-border: #1b262b;
+    --aegis-text: #e7f2f0;
+    --aegis-text-muted: #7a9492;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 48px 16px; min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center; gap: 24px;
+    background: var(--aegis-bg); color: var(--aegis-text);
+    font-family:
+      "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  .toolbar { width: 100%; max-width: 760px; display: flex; justify-content: flex-end; }
+  .btn-export {
+    font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 600;
+    letter-spacing: 0.04em; color: var(--aegis-accent); background: transparent;
+    border: 1px solid var(--aegis-accent); border-radius: 4px; padding: 7px 14px;
+    cursor: pointer;
+  }
+  .btn-export:hover { background: var(--aegis-accent); color: #070b0f; }
+  .btn-export:focus-visible { outline: 2px solid var(--aegis-accent); outline-offset: 2px; }
+  .card {
+    position: relative;
+    width: 100%; max-width: 760px; padding: 32px; border-radius: 4px;
+    background: linear-gradient(165deg, var(--aegis-surface-2), var(--aegis-surface));
+    border: 1px solid var(--aegis-border); box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+    text-align: left;
+  }
+  .card::before, .card::after {
+    content: ""; position: absolute; width: 16px; height: 16px;
+    border: 2px solid var(--aegis-accent); opacity: 0.7;
+  }
+  .card::before { top: -1px; left: -1px; border-right: none; border-bottom: none; }
+  .card::after { bottom: -1px; right: -1px; border-left: none; border-top: none; }
+  .card-grid {
+    display: flex; align-items: center; justify-content: space-between; gap: 32px; flex-wrap: wrap;
+  }
+  .card-info { flex: 1 1 320px; min-width: 260px; }
+  .card-chart { flex: 0 0 auto; display: flex; align-items: center; gap: 20px; }
+  .wordmark {
+    display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 24px;
+  }
+  .wordmark span {
+    font-family: "Unbounded", sans-serif; font-size: 16px; font-weight: 700;
+    letter-spacing: 0.01em; color: var(--aegis-text);
+  }
+  .eyebrow {
+    font-family: "JetBrains Mono", monospace; font-size: 10.5px; font-weight: 600;
+    letter-spacing: 0.17em; color: #a3e635; margin-bottom: 2px; text-align: center;
+    text-transform: uppercase;
+  }
+  .score-row { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 0 0 8px; }
+  .score-value {
+    font-family: "Unbounded", sans-serif; font-size: 78px; font-weight: 800; line-height: 1;
+    color: #a3e635; font-variant-numeric: tabular-nums;
+  }
+  .score-max {
+    font-size: 20px; font-weight: 600; color: var(--aegis-text-muted);
+    align-self: flex-end; margin-bottom: 14px;
+  }
+  .grade-badge {
+    width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center;
+    justify-content: center; font-family: "Unbounded", sans-serif; font-size: 24px; font-weight: 800;
+    color: #070b0f; background: #a3e635;
+  }
+  .meta {
+    font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--aegis-text-muted);
+    margin-bottom: 18px; text-align: center;
+  }
+  .score-detail {
+    font-family: "JetBrains Mono", monospace; font-size: 11.5px; color: var(--aegis-text-muted);
+    margin-bottom: 14px; text-align: center;
+  }
+  .summary-line { font-size: 14px; color: #cde9e4; text-align: center; }
+  .legend { display: flex; flex-direction: column; gap: 7px; }
+  .legend-item {
+    display: flex; align-items: center; gap: 8px;
+    font-family: "JetBrains Mono", monospace; font-size: 11.5px; font-weight: 600; color: var(--aegis-text);
+  }
+  .legend-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .legend-pct { color: var(--aegis-text-muted); font-weight: 500; }
+  @media (max-width: 620px) {
+    .card-grid { flex-direction: column; align-items: flex-start; }
+    .card-chart { align-self: center; }
+  }
+  details.findings {
+    width: 100%; max-width: 760px; background: var(--aegis-surface); border: 1px solid var(--aegis-border);
+    border-radius: 4px; padding: 14px 18px;
+  }
+  details.findings summary {
+    cursor: pointer; font-weight: 600; color: var(--aegis-text);
+    font-family: "JetBrains Mono", monospace; font-size: 13px;
+  }
+  .table-scroll { max-height: 70vh; overflow: auto; margin-top: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; table-layout: fixed; }
+  th, td {
+    text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--aegis-border);
+    vertical-align: top; overflow-wrap: anywhere;
+  }
+  /* Status/Severity/Check/Region are short, fixed-vocabulary values — read as data. */
+  th.col-fixed, td.col-fixed { white-space: nowrap; }
+  td.col-fixed { font-family: "JetBrains Mono", monospace; font-size: 11.5px; }
+  th {
+    font-family: "JetBrains Mono", monospace; font-size: 10.5px; font-weight: 600;
+    letter-spacing: 0.05em; text-transform: uppercase; color: var(--aegis-text-muted);
+    position: sticky; top: 0; background: var(--aegis-surface);
+  }
+  footer {
+    font-family: "JetBrains Mono", monospace; font-size: 11.5px; color: #5c7472;
+    text-align: center; display: flex; align-items: center; justify-content: center;
+    flex-wrap: wrap; gap: 6px;
+  }
+  footer a { color: var(--aegis-accent-soft); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+  footer code {
+    background: var(--aegis-surface-2); border: 1px solid var(--aegis-border);
+    border-radius: 4px; padding: 1px 6px; color: var(--aegis-text);
+  }
+
+  /* Exporting to PDF (Cmd/Ctrl+P) must not depend on "print background graphics"
+     being enabled, or light text on the default white page becomes unreadable.
+     So print gets its own light theme instead of reusing the dark one as-is. */
+  @media print {
+    @page { size: A4; margin: 14mm; }
+    :root {
+      --aegis-bg: #ffffff;
+      --aegis-surface: #f6f7f7;
+      --aegis-surface-2: #ffffff;
+      --aegis-border: #d7dcdc;
+      --aegis-text: #10161a;
+      --aegis-text-muted: #556467;
+    }
+    * {
+      -webkit-print-color-adjust: exact; print-color-adjust: exact; color-adjust: exact;
+    }
+    body { padding: 0; min-height: auto; }
+    .no-print { display: none !important; }
+    .card, details.findings { max-width: 100%; }
+    .card { box-shadow: none; break-inside: avoid; page-break-inside: avoid; }
+    .summary-line { color: var(--aegis-text); }
+    footer { color: var(--aegis-text-muted); }
+    footer a { color: var(--aegis-accent-strong); }
+    footer code { color: var(--aegis-text); }
+    .table-scroll { max-height: none; overflow: visible; }
+    thead { display: table-header-group; }
+    tr { break-inside: avoid; page-break-inside: avoid; }
+    .donut-total { fill: #10161a !important; }
+    .donut-label { fill: #556467 !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="toolbar no-print">
+    <button class="btn-export" type="button" onclick="window.print()">Export PDF</button>
+  </div>
+  <div class="card">
+    <div class="wordmark"><svg viewBox="0 0 40 40" width="28" height="28" xmlns="http://www.w3.org/2000/svg">
+  <polygon points="20,3 34.7,11.5 34.7,28.5 20,37 5.3,28.5 5.3,11.5" fill="url(#aegisMark28)" />
+  <defs>
+    <linearGradient id="aegisMark28" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9df2e2" />
+      <stop offset="1" stop-color="#14b8a6" />
+    </linearGradient>
+  </defs>
+</svg><span>Aegis</span></div>
+    <div class="card-grid">
+      <div class="card-info">
+        <div class="eyebrow">AWS SECURITY SCORE</div>
+        <div class="score-row">
+          <div class="score-value">83</div>
+          <div class="score-max">/100</div>
+          <div class="grade-badge">B</div>
+        </div>
+        <div class="meta">AWS account ••••-••••-9012 &middot; 17 regions scanned &middot; 2026-12-15 16:28 UTC</div>
+        
+        <div class="summary-line">18 FAIL, 0 WARN, 7 PASS</div>
+      </div>
+      <div class="card-chart"><svg viewBox="0 0 140 140" width="140" height="140" xmlns="http://www.w3.org/2000/svg">
+  <g transform="rotate(-90 70.0 70.0)"><circle cx="70.0" cy="70.0" r="54" fill="none" stroke="#fb923c" stroke-width="16" stroke-dasharray="339.29 0.00" stroke-dashoffset="-0.00" /></g>
+  <text class="donut-total" x="70.0" y="66.0" text-anchor="middle" font-size="28"
+        font-weight="800" font-family="'Unbounded', sans-serif" fill="#e7f2f0">18</text>
+  <text class="donut-label" x="70.0" y="87.0" text-anchor="middle" font-size="10"
+        font-weight="600" font-family="'JetBrains Mono', monospace" letter-spacing="1" fill="#7a9492">FINDINGS</text>
+</svg><div class="legend"><div class="legend-item"><span class="legend-dot" style="background:#fb923c"></span>HIGH <span class="legend-pct">18 (100%)</span></div></div></div>
+    </div>
+  </div>
+  
+    <details class="findings" open>
+      <summary>Findings (18)</summary>
+      <div class="table-scroll">
+        <table>
+          <colgroup>
+            <col style="width:8%"><col style="width:10%"><col style="width:9%">
+            <col style="width:17%"><col style="width:32%"><col style="width:24%">
+          </colgroup>
+          <thead><tr>
+          <th class="col-fixed">Status</th><th class="col-fixed">Severity</th>
+          <th class="col-fixed">Check</th><th class="col-fixed">Region</th>
+          <th>Resource</th><th>Details</th></tr></thead>
+          <tbody><tr><td class="col-fixed">FAIL</td><td class="col-fixed">HIGH</td><td class="col-fixed">IAM-002</td><td class="col-fixed">global</td><td>user/ci-deploy (AKIAIOSFODNN7EXAMPLE)</td><td>Active access key age is 141 days.</td></tr><tr><td class="col-fixed">FAIL</td><td class="col-fixed">HIGH</td><td class="col-fixed">LOG-001</td><td class="col-fixed">ap-northeast-1</td><td>account/••••-••••-9012</td><td>No active trail covers this region.</td></tr><tr><td class="col-fixed">FAIL</td><td class="col-fixed">HIGH</td><td class="col-fixed">LOG-001</td><td class="col-fixed">ap-northeast-2</td><td>account/••••-••••-9012</td><td>No active trail covers this region.</td></tr><tr><td class="col-fixed">FAIL</td><td class="col-fixed">HIGH</td><td class="col-fixed">LOG-001</td><td class="col-fixed">ap-northeast-3</td><td>account/••••-••••-9012</td><td>No active trail covers this region.</td></tr><tr><td class="col-fixed">FAIL</td><td class="col-fixed">HIGH</td><td class="col-fixed">LOG-001</td><td class="col-fixed">ap-south-1</td><td>account/••••-••••-9012</td><td>No active trail covers this region.</td></tr><tr><td class="col-fixed">FAIL</td><td class="col-fixed">HIGH</td><td class="col-fixed">LOG-001</td><td class="col-fixed">ap-southeast-1</td><td>account/••••-••••-9012</td><td>No active trail covers this region.</td></tr><tr><td class="col-fixed">FAIL</td><td class="col-fixed">HIGH</td><td class="col-fixed">LOG-001</td><td class="col-fixed">ap-southeast-2</td><td>account/••••-••••-9012</td><td>No active trail covers this region.</td></tr><tr><td class="col-fixed">FAIL</td><td class="col-fixed">HIGH</td><td class="col-fixed">LOG-001</td><td class="col-fixed">ca-central-1</td><td>account/••••-••••-9012</td><td>No active trail covers this region.</td></tr><tr><td class="col-fixed">FAIL</td><td class="col-fixed">HIGH</td><td class="col-fixed">LOG-001</td><td class="col-fixed">eu-central-1</td><td>account/••••-••••-9012</td><td>No active trail covers this region.</td></tr><tr><td class="col-fixed">FAIL</td><td class="col-fixed">HIGH</td><td class="col-fixed">LOG-001</td><td class="col-fixed">eu-north-1</td><td>account/••••-••••-9012</td><td>No active trail covers this region.</td></tr><tr><td class="col-fixed">FAIL</td><td class="col-fixed">HIGH</td><td class="col-fixed">LOG-001</td><td class="col-fixed">eu-west-1</td><td>account/••••-••••-9012</td><td>No active trail covers this region.</td></tr><tr><td class="col-fixed">FAIL</td><td class="col-fixed">HIGH</td><td class="col-fixed">LOG-001</td><td class="col-fixed">eu-west-2</td><td>account/••••-••••-9012</td><td>No active trail covers this region.</td></tr><tr><td class="col-fixed">FAIL</td><td class="col-fixed">HIGH</td><td class="col-fixed">LOG-001</td><td class="col-fixed">eu-west-3</td><td>account/••••-••••-9012</td><td>No active trail covers this region.</td></tr><tr><td class="col-fixed">FAIL</td><td class="col-fixed">HIGH</td><td class="col-fixed">LOG-001</td><td class="col-fixed">sa-east-1</td><td>account/••••-••••-9012</td><td>No active trail covers this region.</td></tr><tr><td class="col-fixed">FAIL</td><td class="col-fixed">HIGH</td><td class="col-fixed">LOG-001</td><td class="col-fixed">us-east-1</td><td>account/••••-••••-9012</td><td>No active trail covers this region.</td></tr><tr><td class="col-fixed">FAIL</td><td class="col-fixed">HIGH</td><td class="col-fixed">LOG-001</td><td class="col-fixed">us-east-2</td><td>account/••••-••••-9012</td><td>No active trail covers this region.</td></tr><tr><td class="col-fixed">FAIL</td><td class="col-fixed">HIGH</td><td class="col-fixed">LOG-001</td><td class="col-fixed">us-west-1</td><td>account/••••-••••-9012</td><td>No active trail covers this region.</td></tr><tr><td class="col-fixed">FAIL</td><td class="col-fixed">HIGH</td><td class="col-fixed">LOG-001</td><td class="col-fixed">us-west-2</td><td>account/••••-••••-9012</td><td>No active trail covers this region.</td></tr></tbody>
+        </table>
+      </div>
+    </details>
+  <footer>
+    <svg viewBox="0 0 40 40" width="16" height="16" xmlns="http://www.w3.org/2000/svg">
+  <polygon points="20,3 34.7,11.5 34.7,28.5 20,37 5.3,28.5 5.3,11.5" fill="url(#aegisMark16)" />
+  <defs>
+    <linearGradient id="aegisMark16" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9df2e2" />
+      <stop offset="1" stop-color="#14b8a6" />
+    </linearGradient>
+  </defs>
+</svg>
+    Generated by <a href="https://github.com/davigarciia/aegisaws">Aegis v0.1.0</a> &mdash;
+    free, read-only AWS security audit. Run your own: <code>pip install aegisaws</code>
+  </footer>
+</body>
+</html>

@@ -318,7 +318,7 @@ _HTML_STYLE = """
   table { width: 100%; border-collapse: collapse; font-size: 12.5px; table-layout: fixed; }
   th, td {
     text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--aegis-border);
-    vertical-align: top; overflow-wrap: break-word; word-break: break-word;
+    vertical-align: top; overflow-wrap: anywhere;
   }
   /* Status/Severity/Check/Region are short, fixed-vocabulary values — read as data. */
   th.col-fixed, td.col-fixed { white-space: nowrap; }
@@ -470,7 +470,7 @@ def render_html(report: Report, show_passed: bool = False, show_account_id: bool
         <table>
           <colgroup>
             <col style="width:8%"><col style="width:10%"><col style="width:9%">
-            <col style="width:17%"><col style="width:24%"><col style="width:32%">
+            <col style="width:17%"><col style="width:32%"><col style="width:24%">
           </colgroup>
           <thead><tr>
           <th class="col-fixed">Status</th><th class="col-fixed">Severity</th>

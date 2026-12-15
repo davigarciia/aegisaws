@@ -42,6 +42,18 @@ Summary: 6 FAIL, 0 WARN, 7 PASS
 Score: 38/100 (grade F)
 ```
 
+## Saída real
+
+O bloco acima é ilustrativo. Aqui está uma varredura de verdade — número da conta e access key trocados por placeholders seguros, o resto (score, nota, achados) exatamente como foi retornado por esta versão:
+
+<img src="examples/terminal.svg" width="760" alt="aegis --fail-on high, saída real de terminal">
+
+`aegis --format html` transforma o mesmo resultado num cartão compartilhável:
+
+<img src="examples/score-card.png" width="620" alt="Card HTML do Aegis com score, nota e gráfico de donut dos achados por severidade">
+
+Clicar em **Export PDF** nessa página gera um [PDF pronto pra A4](examples/report.pdf) num clique só — sem configuração extra. Baixe o [`score-card.html`](examples/score-card.html) e abra você mesmo pra testar ao vivo.
+
 ## Instalação
 
 Requer Python 3.11 ou superior.
