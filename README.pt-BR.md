@@ -85,6 +85,8 @@ Toda execução calcula um score de 0 a 100 e uma nota de A a F. O score pesa *c
 
 `--format html` gera o score como um único arquivo HTML autocontido — um cartão escuro e compartilhável, mais a tabela completa de achados — feito pra ser printado e postado, do mesmo jeito que se compartilha um score de crédito. O ID da conta vem redigido por padrão, então o arquivo é seguro pra compartilhar sem expor a conta.
 
+Abra o arquivo num navegador e clique em **Export PDF** (ou aperte Cmd/Ctrl+P) pra salvar um PDF pronto pra impressão, formatado em A4, com um layout claro e de alto contraste feito pra papel — o botão de exportar nunca aparece no PDF gerado.
+
 Se o Windows bloquear o `aegis.exe` (Smart App Control), use `python -m aegisaws` com as mesmas opções.
 
 ### Resultados e códigos de saída

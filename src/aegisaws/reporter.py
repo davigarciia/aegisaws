@@ -233,6 +233,15 @@ _HTML_STYLE = """
     font-family:
       "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   }
+  .toolbar { width: 100%; max-width: 760px; display: flex; justify-content: flex-end; }
+  .btn-export {
+    font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 600;
+    letter-spacing: 0.04em; color: var(--aegis-accent); background: transparent;
+    border: 1px solid var(--aegis-accent); border-radius: 4px; padding: 7px 14px;
+    cursor: pointer;
+  }
+  .btn-export:hover { background: var(--aegis-accent); color: #070b0f; }
+  .btn-export:focus-visible { outline: 2px solid var(--aegis-accent); outline-offset: 2px; }
   .card {
     position: relative;
     width: 100%; max-width: 760px; padding: 32px; border-radius: 4px;
@@ -291,7 +300,7 @@ _HTML_STYLE = """
     display: flex; align-items: center; gap: 8px;
     font-family: "JetBrains Mono", monospace; font-size: 11.5px; font-weight: 600; color: var(--aegis-text);
   }
-  .legend-dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; flex: none; }
+  .legend-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
   .legend-pct { color: var(--aegis-text-muted); font-weight: 500; }
   @media (max-width: 620px) {
     .card-grid { flex-direction: column; align-items: flex-start; }
@@ -321,13 +330,45 @@ _HTML_STYLE = """
   }
   footer {
     font-family: "JetBrains Mono", monospace; font-size: 11.5px; color: #5c7472;
-    text-align: center; display: flex; align-items: center; gap: 6px;
+    text-align: center; display: flex; align-items: center; justify-content: center;
+    flex-wrap: wrap; gap: 6px;
   }
   footer a { color: var(--aegis-accent-soft); text-decoration: none; }
   footer a:hover { text-decoration: underline; }
   footer code {
     background: var(--aegis-surface-2); border: 1px solid var(--aegis-border);
     border-radius: 4px; padding: 1px 6px; color: var(--aegis-text);
+  }
+
+  /* Exporting to PDF (Cmd/Ctrl+P) must not depend on "print background graphics"
+     being enabled, or light text on the default white page becomes unreadable.
+     So print gets its own light theme instead of reusing the dark one as-is. */
+  @media print {
+    @page { size: A4; margin: 14mm; }
+    :root {
+      --aegis-bg: #ffffff;
+      --aegis-surface: #f6f7f7;
+      --aegis-surface-2: #ffffff;
+      --aegis-border: #d7dcdc;
+      --aegis-text: #10161a;
+      --aegis-text-muted: #556467;
+    }
+    * {
+      -webkit-print-color-adjust: exact; print-color-adjust: exact; color-adjust: exact;
+    }
+    body { padding: 0; min-height: auto; }
+    .no-print { display: none !important; }
+    .card, details.findings { max-width: 100%; }
+    .card { box-shadow: none; break-inside: avoid; page-break-inside: avoid; }
+    .summary-line { color: var(--aegis-text); }
+    footer { color: var(--aegis-text-muted); }
+    footer a { color: var(--aegis-accent-strong); }
+    footer code { color: var(--aegis-text); }
+    .table-scroll { max-height: none; overflow: visible; }
+    thead { display: table-header-group; }
+    tr { break-inside: avoid; page-break-inside: avoid; }
+    .donut-total { fill: #10161a !important; }
+    .donut-label { fill: #556467 !important; }
   }
 """
 
@@ -375,10 +416,10 @@ def _donut_svg(failed: Counter[Severity]) -> str:
 
     return f"""<svg viewBox="0 0 {size} {size}" width="140" height="140" xmlns="http://www.w3.org/2000/svg">
   <g transform="rotate(-90 {center} {center})">{ring}</g>
-  <text x="{center}" y="{center - 4}" text-anchor="middle" font-size="28" font-weight="800"
-        font-family="{display_font}" fill="#e7f2f0">{total}</text>
-  <text x="{center}" y="{center + 17}" text-anchor="middle" font-size="10" font-weight="600"
-        font-family="{label_font}" letter-spacing="1" fill="#7a9492">FINDINGS</text>
+  <text class="donut-total" x="{center}" y="{center - 4}" text-anchor="middle" font-size="28"
+        font-weight="800" font-family="{display_font}" fill="#e7f2f0">{total}</text>
+  <text class="donut-label" x="{center}" y="{center + 17}" text-anchor="middle" font-size="10"
+        font-weight="600" font-family="{label_font}" letter-spacing="1" fill="#7a9492">FINDINGS</text>
 </svg>"""
 
 
@@ -395,8 +436,9 @@ def render_html(report: Report, show_passed: bool = False, show_account_id: bool
     failed = Counter(f.severity for f in report.findings if f.status == Status.FAIL)
     total_failed = sum(failed.values())
     legend_items = "".join(
-        f'<div class="legend-item" style="color:{SEVERITY_HTML_COLORS[sev]}">'
-        f'<span class="legend-dot"></span>{html.escape(sev.value)} '
+        f'<div class="legend-item">'
+        f'<span class="legend-dot" style="background:{SEVERITY_HTML_COLORS[sev]}"></span>'
+        f"{html.escape(sev.value)} "
         f'<span class="legend-pct">{failed[sev]} ({round(100 * failed[sev] / total_failed)}%)</span></div>'
         for sev in Severity
         if failed[sev]
@@ -427,8 +469,8 @@ def render_html(report: Report, show_passed: bool = False, show_account_id: bool
       <div class="table-scroll">
         <table>
           <colgroup>
-            <col style="width:6%"><col style="width:10%"><col style="width:9%">
-            <col style="width:17%"><col style="width:25%"><col style="width:33%">
+            <col style="width:8%"><col style="width:10%"><col style="width:9%">
+            <col style="width:17%"><col style="width:24%"><col style="width:32%">
           </colgroup>
           <thead><tr>
           <th class="col-fixed">Status</th><th class="col-fixed">Severity</th>
@@ -465,6 +507,9 @@ def render_html(report: Report, show_passed: bool = False, show_account_id: bool
 <style>{style}</style>
 </head>
 <body>
+  <div class="toolbar no-print">
+    <button class="btn-export" type="button" onclick="window.print()">Export PDF</button>
+  </div>
   <div class="card">
     <div class="wordmark">{mark}<span>Aegis</span></div>
     <div class="card-grid">

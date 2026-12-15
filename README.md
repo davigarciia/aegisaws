@@ -85,6 +85,8 @@ Every run computes a 0-100 score and a letter grade (A-F). The score weighs *che
 
 `--format html` renders the score as a single self-contained HTML file — a dark, shareable card plus the full findings table — meant to be screenshotted and posted, the same way a credit score gets shared. The account ID is redacted by default so the file is safe to share without exposing it.
 
+Open the file in a browser and click **Export PDF** (or press Cmd/Ctrl+P) to save a print-ready, A4-formatted PDF with a light, high-contrast layout built for paper — the export button itself never appears in the PDF.
+
 If Windows blocks `aegis.exe` (Smart App Control), use `python -m aegisaws` with the same options.
 
 ### Results and exit codes
