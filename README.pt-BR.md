@@ -97,6 +97,18 @@ aegis --format html > score.html             # cartão de score compartilhável
 | `--show-passed` | Mostra também as checagens aprovadas em `table` e `md`. O JSON sempre traz todas. |
 | `--show-account-id` | Mostra o ID completo da conta em `--format html`. Padrão: redigido (ex: `••••-••••-9012`), seguro pra compartilhar. |
 
+### Credenciais AWS
+
+O Aegis não inventa um jeito próprio de autenticar — ele usa exatamente as mesmas credenciais que o AWS CLI usa. Se você nunca configurou isso nesta máquina:
+
+- **Access key:** rode `aws configure` e cole seu Access Key ID e Secret Access Key (encontre em *IAM → Users → Security credentials* no Console AWS).
+- **SSO / Identity Center:** rode `aws configure sso` e siga as instruções.
+- **Já trabalha com várias contas?** Cada uma é um *profile* nomeado em `~/.aws/credentials` / `~/.aws/config`. Escolha um com `aegis --profile <nome>`, do mesmo jeito que rodaria `aws --profile <nome> ...`.
+
+Ainda não tem nada configurado em `~/.aws`? Comece por aqui: [Configurando o AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/cli-chap-configure.html).
+
+Seja qual for a identidade usada, ela só precisa de acesso de **leitura** — veja [Permissões mínimas](#permissões-mínimas) logo abaixo pra lista exata.
+
 ### Score de segurança
 
 Toda execução calcula um score de 0 a 100 e uma nota de A a F. O score pesa *checagens*, não *recursos*: uma checagem conta uma vez, tenha ela encontrado um bucket não conforme ou cinquenta, então o score reflete quantos controles distintos estão faltando, não o tamanho da conta. Checagens que só puderam retornar `WARN` (ex: permissão faltando) ficam de fora do score, mas são reportadas separadamente.

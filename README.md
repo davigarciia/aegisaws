@@ -97,6 +97,18 @@ aegis --format html > score.html             # shareable security score card
 | `--show-passed` | Also list passed checks in `table` and `md`. JSON always includes them. |
 | `--show-account-id` | Show the full account ID in `--format html`. Default: redacted (e.g. `••••-••••-9012`), safe to share publicly. |
 
+### AWS credentials
+
+Aegis doesn't invent its own way of logging in — it uses the exact same credentials the AWS CLI does. If you've never set those up on this machine:
+
+- **Access key:** run `aws configure` and paste your Access Key ID and Secret Access Key (find these in the AWS Console under *IAM → Users → Security credentials*).
+- **SSO / Identity Center:** run `aws configure sso` and follow the prompts.
+- **Already working with multiple accounts?** Each one is a named *profile* in `~/.aws/credentials` / `~/.aws/config`. Pick one with `aegis --profile <name>`, the same way you'd run `aws --profile <name> ...`.
+
+No `~/.aws` setup at all yet? Start here: [Configuring the AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/cli-chap-configure.html).
+
+Whatever identity you end up using only needs **read** access — see [Minimum permissions](#minimum-permissions) below for the exact list.
+
 ### Security score
 
 Every run computes a 0-100 score and a letter grade (A-F). The score weighs *checks*, not *resources*: a check counts once whether it found one non-compliant bucket or fifty, so the score reflects how many distinct controls are missing, not the size of the account. Checks that could only return `WARN` (e.g. missing permission) are excluded from the score but reported separately.
