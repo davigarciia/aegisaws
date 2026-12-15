@@ -1,5 +1,6 @@
 import html
 import json
+import math
 from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -26,8 +27,8 @@ SEVERITY_STYLES = {
 SEVERITY_WEIGHT = {Severity.CRITICAL: 10, Severity.HIGH: 5, Severity.MEDIUM: 2, Severity.LOW: 1}
 
 GRADE_BANDS = [(90, "A"), (75, "B"), (60, "C"), (40, "D"), (0, "F")]
-# Brand palette: indigo is deliberately outside red/green, which are reserved for
-# status (FAIL/PASS), so the brand color never reads as a status color by accident.
+# Brand palette: signal teal is deliberately outside red/green, which are reserved
+# for status (FAIL/PASS), so the brand color never reads as a status color by accident.
 GRADE_COLORS = {
     "A": "#34d399",
     "B": "#a3e635",
@@ -203,101 +204,181 @@ def _redact_account(account_id: str) -> str:
     return f"••••-••••-{tail}"
 
 
-# Design tokens for the HTML report's visual identity.
+# Design tokens for the HTML report's visual identity: a monitoring-console look,
+# not a generic SaaS gradient card. Signal teal reads as "Aegis"; it never appears
+# on a verdict (grade/severity colors stay in their own warm-to-cool scale).
+_FONT_LINK = (
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?'
+    "family=Unbounded:wght@700;800&family=Hanken+Grotesk:wght@400;500;600;700"
+    '&family=JetBrains+Mono:wght@400;500;600&display=swap">'
+)
 _HTML_STYLE = """
   :root {
     color-scheme: dark;
-    --aegis-accent: #6366f1;
-    --aegis-accent-strong: #4f46e5;
-    --aegis-accent-soft: #818cf8;
-    --aegis-bg: #0b1120;
-    --aegis-surface: #141b2d;
-    --aegis-surface-2: #1c2438;
-    --aegis-border: #2a3550;
-    --aegis-text: #e6e9f2;
-    --aegis-text-muted: #94a3b8;
+    --aegis-accent: #35e0c2;
+    --aegis-accent-strong: #14b8a6;
+    --aegis-accent-soft: #9df2e2;
+    --aegis-bg: #070b0f;
+    --aegis-surface: #0d1317;
+    --aegis-surface-2: #121a1f;
+    --aegis-border: #1b262b;
+    --aegis-text: #e7f2f0;
+    --aegis-text-muted: #7a9492;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0; padding: 48px 16px; min-height: 100vh;
     display: flex; flex-direction: column; align-items: center; gap: 24px;
     background: var(--aegis-bg); color: var(--aegis-text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    font-family:
+      "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   }
   .card {
-    width: 100%; max-width: 480px; padding: 32px; border-radius: 20px;
-    background: linear-gradient(160deg, var(--aegis-surface-2), var(--aegis-surface));
+    position: relative;
+    width: 100%; max-width: 760px; padding: 32px; border-radius: 4px;
+    background: linear-gradient(165deg, var(--aegis-surface-2), var(--aegis-surface));
     border: 1px solid var(--aegis-border); box-shadow: 0 24px 60px rgba(0,0,0,0.5);
-    text-align: center;
+    text-align: left;
   }
-  .wordmark { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 4px; }
+  .card::before, .card::after {
+    content: ""; position: absolute; width: 16px; height: 16px;
+    border: 2px solid var(--aegis-accent); opacity: 0.7;
+  }
+  .card::before { top: -1px; left: -1px; border-right: none; border-bottom: none; }
+  .card::after { bottom: -1px; right: -1px; border-left: none; border-top: none; }
+  .card-grid {
+    display: flex; align-items: center; justify-content: space-between; gap: 32px; flex-wrap: wrap;
+  }
+  .card-info { flex: 1 1 320px; min-width: 260px; }
+  .card-chart { flex: 0 0 auto; display: flex; align-items: center; gap: 20px; }
+  .wordmark {
+    display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 24px;
+  }
   .wordmark span {
-    font-size: 17px; font-weight: 700; letter-spacing: 0.01em; color: var(--aegis-text);
+    font-family: "Unbounded", sans-serif; font-size: 16px; font-weight: 700;
+    letter-spacing: 0.01em; color: var(--aegis-text);
   }
   .eyebrow {
-    font-size: 11px; font-weight: 700; letter-spacing: 0.18em; color: var(--aegis-text-muted);
+    font-family: "JetBrains Mono", monospace; font-size: 10.5px; font-weight: 600;
+    letter-spacing: 0.17em; color: GRADE_COLOR; margin-bottom: 2px; text-align: center;
+    text-transform: uppercase;
   }
-  .score-row { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 20px 0 8px; }
+  .score-row { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 0 0 8px; }
   .score-value {
-    font-size: 88px; font-weight: 800; line-height: 1; color: GRADE_COLOR;
-    font-variant-numeric: tabular-nums;
+    font-family: "Unbounded", sans-serif; font-size: 78px; font-weight: 800; line-height: 1;
+    color: GRADE_COLOR; font-variant-numeric: tabular-nums;
   }
   .score-max {
-    font-size: 22px; font-weight: 600; color: var(--aegis-text-muted);
+    font-size: 20px; font-weight: 600; color: var(--aegis-text-muted);
     align-self: flex-end; margin-bottom: 14px;
   }
   .grade-badge {
-    width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center;
-    justify-content: center; font-size: 28px; font-weight: 800; color: #0b1120; background: GRADE_COLOR;
+    width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center;
+    justify-content: center; font-family: "Unbounded", sans-serif; font-size: 24px; font-weight: 800;
+    color: #070b0f; background: GRADE_COLOR;
   }
-  .meta { font-size: 13px; color: var(--aegis-text-muted); margin-bottom: 18px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 14px; }
-  .chip {
-    display: inline-flex; align-items: center; gap: 6px;
-    font-size: 12px; font-weight: 700; padding: 4px 12px 4px 10px; border-radius: 999px;
-    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: var(--aegis-text);
+  .meta {
+    font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--aegis-text-muted);
+    margin-bottom: 18px; text-align: center;
   }
-  .chip::before {
-    content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor;
+  .score-detail {
+    font-family: "JetBrains Mono", monospace; font-size: 11.5px; color: var(--aegis-text-muted);
+    margin-bottom: 14px; text-align: center;
   }
-  .score-detail { font-size: 12px; color: var(--aegis-text-muted); margin-bottom: 14px; }
-  .summary-line { font-size: 14px; color: #cbd5e1; }
+  .summary-line { font-size: 14px; color: #cde9e4; text-align: center; }
+  .legend { display: flex; flex-direction: column; gap: 7px; }
+  .legend-item {
+    display: flex; align-items: center; gap: 8px;
+    font-family: "JetBrains Mono", monospace; font-size: 11.5px; font-weight: 600; color: var(--aegis-text);
+  }
+  .legend-dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; flex: none; }
+  .legend-pct { color: var(--aegis-text-muted); font-weight: 500; }
+  @media (max-width: 620px) {
+    .card-grid { flex-direction: column; align-items: flex-start; }
+    .card-chart { align-self: center; }
+  }
   details.findings {
     width: 100%; max-width: 760px; background: var(--aegis-surface); border: 1px solid var(--aegis-border);
-    border-radius: 14px; padding: 14px 18px;
+    border-radius: 4px; padding: 14px 18px;
   }
-  details.findings summary { cursor: pointer; font-weight: 600; color: var(--aegis-text); }
+  details.findings summary {
+    cursor: pointer; font-weight: 600; color: var(--aegis-text);
+    font-family: "JetBrains Mono", monospace; font-size: 13px;
+  }
   .table-scroll { max-height: 70vh; overflow: auto; margin-top: 14px; }
-  table { width: 100%; border-collapse: collapse; font-size: 12px; table-layout: fixed; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; table-layout: fixed; }
   th, td {
     text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--aegis-border);
     vertical-align: top; overflow-wrap: break-word; word-break: break-word;
   }
+  /* Status/Severity/Check/Region are short, fixed-vocabulary values — read as data. */
+  th.col-fixed, td.col-fixed { white-space: nowrap; }
+  td.col-fixed { font-family: "JetBrains Mono", monospace; font-size: 11.5px; }
   th {
-    color: var(--aegis-text-muted); font-weight: 600;
+    font-family: "JetBrains Mono", monospace; font-size: 10.5px; font-weight: 600;
+    letter-spacing: 0.05em; text-transform: uppercase; color: var(--aegis-text-muted);
     position: sticky; top: 0; background: var(--aegis-surface);
   }
   footer {
-    font-size: 12px; color: #64748b; text-align: center; display: flex; align-items: center; gap: 6px;
+    font-family: "JetBrains Mono", monospace; font-size: 11.5px; color: #5c7472;
+    text-align: center; display: flex; align-items: center; gap: 6px;
   }
   footer a { color: var(--aegis-accent-soft); text-decoration: none; }
   footer a:hover { text-decoration: underline; }
   footer code {
     background: var(--aegis-surface-2); border: 1px solid var(--aegis-border);
-    border-radius: 6px; padding: 1px 6px; color: var(--aegis-text);
+    border-radius: 4px; padding: 1px 6px; color: var(--aegis-text);
   }
 """
 
-_MARK_SVG = """<svg viewBox="0 0 48 56" width="{size}" height="{size}" xmlns="http://www.w3.org/2000/svg">
-  <path d="M24 2 L44 10 V26 C44 40 36 50 24 54 C12 50 4 40 4 26 V10 Z" fill="url(#aegisMark)" />
-  <path d="M15 27 L21 33 L33 19" stroke="#f8fafc" stroke-width="3.4" fill="none"
-        stroke-linecap="round" stroke-linejoin="round" />
+_MARK_SVG = """<svg viewBox="0 0 40 40" width="{size}" height="{size}" xmlns="http://www.w3.org/2000/svg">
+  <polygon points="20,3 34.7,11.5 34.7,28.5 20,37 5.3,28.5 5.3,11.5" fill="url(#aegisMark{size})" />
   <defs>
-    <linearGradient id="aegisMark" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#818cf8" />
-      <stop offset="1" stop-color="#4f46e5" />
+    <linearGradient id="aegisMark{size}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9df2e2" />
+      <stop offset="1" stop-color="#14b8a6" />
     </linearGradient>
   </defs>
+</svg>"""
+
+
+def _donut_svg(failed: Counter[Severity]) -> str:
+    """A findings-by-severity donut, hand-drawn with stroke-dasharray — no chart library."""
+    total = sum(failed.values())
+    radius, stroke_width, size = 54, 16, 140
+    center = size / 2
+    circumference = 2 * math.pi * radius
+    display_font = "'Unbounded', sans-serif"
+    label_font = "'JetBrains Mono', monospace"
+
+    if not total:
+        ring = (
+            f'<circle cx="{center}" cy="{center}" r="{radius}" fill="none" '
+            f'stroke="{GRADE_COLORS["A"]}" stroke-width="{stroke_width}" />'
+        )
+    else:
+        offset = 0.0
+        segments = []
+        for sev in Severity:
+            count = failed[sev]
+            if not count:
+                continue
+            length = circumference * count / total
+            segments.append(
+                f'<circle cx="{center}" cy="{center}" r="{radius}" fill="none" '
+                f'stroke="{SEVERITY_HTML_COLORS[sev]}" stroke-width="{stroke_width}" '
+                f'stroke-dasharray="{length:.2f} {circumference - length:.2f}" '
+                f'stroke-dashoffset="{-offset:.2f}" />'
+            )
+            offset += length
+        ring = "".join(segments)
+
+    return f"""<svg viewBox="0 0 {size} {size}" width="140" height="140" xmlns="http://www.w3.org/2000/svg">
+  <g transform="rotate(-90 {center} {center})">{ring}</g>
+  <text x="{center}" y="{center - 4}" text-anchor="middle" font-size="28" font-weight="800"
+        font-family="{display_font}" fill="#e7f2f0">{total}</text>
+  <text x="{center}" y="{center + 17}" text-anchor="middle" font-size="10" font-weight="600"
+        font-family="{label_font}" letter-spacing="1" fill="#7a9492">FINDINGS</text>
 </svg>"""
 
 
@@ -312,21 +393,28 @@ def render_html(report: Report, show_passed: bool = False, show_account_id: bool
         return text if show_account_id else text.replace(report.account_id, account)
 
     failed = Counter(f.severity for f in report.findings if f.status == Status.FAIL)
-    chips = "".join(
-        f'<span class="chip" style="color:{SEVERITY_HTML_COLORS[sev]}">'
-        f"{html.escape(sev.value)}: {failed[sev]}</span>"
+    total_failed = sum(failed.values())
+    legend_items = "".join(
+        f'<div class="legend-item" style="color:{SEVERITY_HTML_COLORS[sev]}">'
+        f'<span class="legend-dot"></span>{html.escape(sev.value)} '
+        f'<span class="legend-pct">{failed[sev]} ({round(100 * failed[sev] / total_failed)}%)</span></div>'
         for sev in Severity
         if failed[sev]
+    )
+    chart = (
+        f'<div class="card-chart">{_donut_svg(failed)}<div class="legend">{legend_items}</div></div>'
+        if total_failed
+        else ""
     )
     mark = _MARK_SVG.format(size=28)
     footer_mark = _MARK_SVG.format(size=16)
     findings = report.visible(show_passed)
     rows = "".join(
         "<tr>"
-        f"<td>{html.escape(f.status.value)}</td>"
-        f"<td>{html.escape(f.severity.value)}</td>"
-        f"<td>{html.escape(f.check_id)}</td>"
-        f"<td>{html.escape(f.region)}</td>"
+        f'<td class="col-fixed">{html.escape(f.status.value)}</td>'
+        f'<td class="col-fixed">{html.escape(f.severity.value)}</td>'
+        f'<td class="col-fixed">{html.escape(f.check_id)}</td>'
+        f'<td class="col-fixed">{html.escape(f.region)}</td>'
         f"<td>{html.escape(scrub(f.resource))}</td>"
         f"<td>{html.escape(scrub(f.details))}</td>"
         "</tr>"
@@ -339,10 +427,12 @@ def render_html(report: Report, show_passed: bool = False, show_account_id: bool
       <div class="table-scroll">
         <table>
           <colgroup>
-            <col style="width:8%"><col style="width:9%"><col style="width:9%">
-            <col style="width:10%"><col style="width:28%"><col style="width:36%">
+            <col style="width:6%"><col style="width:10%"><col style="width:9%">
+            <col style="width:17%"><col style="width:25%"><col style="width:33%">
           </colgroup>
-          <thead><tr><th>Status</th><th>Severity</th><th>Check</th><th>Region</th>
+          <thead><tr>
+          <th class="col-fixed">Status</th><th class="col-fixed">Severity</th>
+          <th class="col-fixed">Check</th><th class="col-fixed">Region</th>
           <th>Resource</th><th>Details</th></tr></thead>
           <tbody>{rows}</tbody>
         </table>
@@ -371,21 +461,26 @@ def render_html(report: Report, show_passed: bool = False, show_account_id: bool
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aegis Security Score — {html.escape(account)}</title>
+{_FONT_LINK}
 <style>{style}</style>
 </head>
 <body>
   <div class="card">
     <div class="wordmark">{mark}<span>Aegis</span></div>
-    <div class="eyebrow">AWS SECURITY SCORE</div>
-    <div class="score-row">
-      <div class="score-value">{score.value}</div>
-      <div class="score-max">/100</div>
-      <div class="grade-badge">{html.escape(score.grade)}</div>
+    <div class="card-grid">
+      <div class="card-info">
+        <div class="eyebrow">AWS SECURITY SCORE</div>
+        <div class="score-row">
+          <div class="score-value">{score.value}</div>
+          <div class="score-max">/100</div>
+          <div class="grade-badge">{html.escape(score.grade)}</div>
+        </div>
+        <div class="meta">{meta}</div>
+        {score_detail}
+        <div class="summary-line">{html.escape(report.summary())}</div>
+      </div>
+      {chart}
     </div>
-    <div class="meta">{meta}</div>
-    {score_detail}
-    <div class="chips">{chips}</div>
-    <div class="summary-line">{html.escape(report.summary())}</div>
   </div>
   {table}
   <footer>
