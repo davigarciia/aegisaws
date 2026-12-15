@@ -26,17 +26,19 @@ SEVERITY_STYLES = {
 SEVERITY_WEIGHT = {Severity.CRITICAL: 10, Severity.HIGH: 5, Severity.MEDIUM: 2, Severity.LOW: 1}
 
 GRADE_BANDS = [(90, "A"), (75, "B"), (60, "C"), (40, "D"), (0, "F")]
+# Brand palette: indigo is deliberately outside red/green, which are reserved for
+# status (FAIL/PASS), so the brand color never reads as a status color by accident.
 GRADE_COLORS = {
-    "A": "#4ade80",
+    "A": "#34d399",
     "B": "#a3e635",
-    "C": "#facc15",
+    "C": "#fbbf24",
     "D": "#fb923c",
     "F": "#f87171",
 }
 SEVERITY_HTML_COLORS = {
     Severity.CRITICAL: "#f87171",
     Severity.HIGH: "#fb923c",
-    Severity.MEDIUM: "#facc15",
+    Severity.MEDIUM: "#fbbf24",
     Severity.LOW: "#60a5fa",
 }
 
@@ -201,47 +203,96 @@ def _redact_account(account_id: str) -> str:
     return f"••••-••••-{tail}"
 
 
+# Design tokens for the HTML report's visual identity.
 _HTML_STYLE = """
-  :root { color-scheme: dark; }
+  :root {
+    color-scheme: dark;
+    --aegis-accent: #6366f1;
+    --aegis-accent-strong: #4f46e5;
+    --aegis-accent-soft: #818cf8;
+    --aegis-bg: #0b1120;
+    --aegis-surface: #141b2d;
+    --aegis-surface-2: #1c2438;
+    --aegis-border: #2a3550;
+    --aegis-text: #e6e9f2;
+    --aegis-text-muted: #94a3b8;
+  }
   * { box-sizing: border-box; }
   body {
     margin: 0; padding: 48px 16px; min-height: 100vh;
     display: flex; flex-direction: column; align-items: center; gap: 24px;
-    background: #0f172a; color: #e2e8f0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: var(--aegis-bg); color: var(--aegis-text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
   }
   .card {
     width: 100%; max-width: 480px; padding: 32px; border-radius: 20px;
-    background: linear-gradient(160deg, #1e293b, #141c2e);
-    border: 1px solid #334155; box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+    background: linear-gradient(160deg, var(--aegis-surface-2), var(--aegis-surface));
+    border: 1px solid var(--aegis-border); box-shadow: 0 24px 60px rgba(0,0,0,0.5);
     text-align: center;
   }
-  .brand { font-size: 13px; font-weight: 700; letter-spacing: 0.18em; color: #94a3b8; }
-  .score-row { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 18px 0 8px; }
-  .score-value { font-size: 88px; font-weight: 800; line-height: 1; color: GRADE_COLOR; }
-  .score-max { font-size: 22px; font-weight: 600; color: #64748b; align-self: flex-end; margin-bottom: 14px; }
+  .wordmark { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 4px; }
+  .wordmark span {
+    font-size: 17px; font-weight: 700; letter-spacing: 0.01em; color: var(--aegis-text);
+  }
+  .eyebrow {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.18em; color: var(--aegis-text-muted);
+  }
+  .score-row { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 20px 0 8px; }
+  .score-value {
+    font-size: 88px; font-weight: 800; line-height: 1; color: GRADE_COLOR;
+    font-variant-numeric: tabular-nums;
+  }
+  .score-max {
+    font-size: 22px; font-weight: 600; color: var(--aegis-text-muted);
+    align-self: flex-end; margin-bottom: 14px;
+  }
   .grade-badge {
     width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center;
-    justify-content: center; font-size: 28px; font-weight: 800; color: #0f172a; background: GRADE_COLOR;
+    justify-content: center; font-size: 28px; font-weight: 800; color: #0b1120; background: GRADE_COLOR;
   }
-  .meta { font-size: 13px; color: #94a3b8; margin-bottom: 18px; }
+  .meta { font-size: 13px; color: var(--aegis-text-muted); margin-bottom: 18px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 14px; }
   .chip {
-    font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
-    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 700; padding: 4px 12px 4px 10px; border-radius: 999px;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: var(--aegis-text);
+  }
+  .chip::before {
+    content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor;
   }
   .summary-line { font-size: 14px; color: #cbd5e1; }
   details.findings {
-    width: 100%; max-width: 480px; background: #141c2e; border: 1px solid #334155;
+    width: 100%; max-width: 480px; background: var(--aegis-surface); border: 1px solid var(--aegis-border);
     border-radius: 14px; padding: 14px 18px;
   }
-  details.findings summary { cursor: pointer; font-weight: 600; color: #e2e8f0; }
+  details.findings summary { cursor: pointer; font-weight: 600; color: var(--aegis-text); }
   table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 12px; }
-  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #334155; vertical-align: top; }
-  th { color: #94a3b8; font-weight: 600; }
-  footer { font-size: 12px; color: #64748b; text-align: center; }
-  footer a { color: #94a3b8; }
+  th, td {
+    text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--aegis-border); vertical-align: top;
+  }
+  th { color: var(--aegis-text-muted); font-weight: 600; }
+  footer {
+    font-size: 12px; color: #64748b; text-align: center; display: flex; align-items: center; gap: 6px;
+  }
+  footer a { color: var(--aegis-accent-soft); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+  footer code {
+    background: var(--aegis-surface-2); border: 1px solid var(--aegis-border);
+    border-radius: 6px; padding: 1px 6px; color: var(--aegis-text);
+  }
 """
+
+_MARK_SVG = """<svg viewBox="0 0 48 56" width="{size}" height="{size}" xmlns="http://www.w3.org/2000/svg">
+  <path d="M24 2 L44 10 V26 C44 40 36 50 24 54 C12 50 4 40 4 26 V10 Z" fill="url(#aegisMark)" />
+  <path d="M15 27 L21 33 L33 19" stroke="#f8fafc" stroke-width="3.4" fill="none"
+        stroke-linecap="round" stroke-linejoin="round" />
+  <defs>
+    <linearGradient id="aegisMark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#818cf8" />
+      <stop offset="1" stop-color="#4f46e5" />
+    </linearGradient>
+  </defs>
+</svg>"""
 
 
 def render_html(report: Report, show_passed: bool = False, show_account_id: bool = False) -> str:
@@ -261,6 +312,8 @@ def render_html(report: Report, show_passed: bool = False, show_account_id: bool
         for sev in Severity
         if failed[sev]
     )
+    mark = _MARK_SVG.format(size=28)
+    footer_mark = _MARK_SVG.format(size=16)
     findings = report.visible(show_passed)
     rows = "".join(
         "<tr>"
@@ -300,7 +353,8 @@ def render_html(report: Report, show_passed: bool = False, show_account_id: bool
 </head>
 <body>
   <div class="card">
-    <div class="brand">AEGIS SECURITY SCORE</div>
+    <div class="wordmark">{mark}<span>Aegis</span></div>
+    <div class="eyebrow">AWS SECURITY SCORE</div>
     <div class="score-row">
       <div class="score-value">{score.value}</div>
       <div class="score-max">/100</div>
@@ -312,6 +366,7 @@ def render_html(report: Report, show_passed: bool = False, show_account_id: bool
   </div>
   {table}
   <footer>
+    {footer_mark}
     Generated by <a href="https://github.com/davigarciia/aegisaws">Aegis</a> &mdash;
     free, read-only AWS security audit. Run your own: <code>pip install aegisaws</code>
   </footer>
