@@ -314,8 +314,11 @@ _HTML_STYLE = """
     cursor: pointer; font-weight: 600; color: var(--aegis-text);
     font-family: "JetBrains Mono", monospace; font-size: 13px;
   }
+  /* min-width keeps the fixed-vocabulary columns (Severity, Region...) from
+     ever being squeezed below their content width — on a narrow card the
+     table scrolls horizontally instead of compressing every column. */
   .table-scroll { max-height: 70vh; overflow: auto; margin-top: 14px; }
-  table { width: 100%; border-collapse: collapse; font-size: 12.5px; table-layout: fixed; }
+  table { width: 100%; min-width: 900px; border-collapse: collapse; font-size: 12.5px; table-layout: fixed; }
   th, td {
     text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--aegis-border);
     vertical-align: top; overflow-wrap: anywhere;
@@ -323,6 +326,9 @@ _HTML_STYLE = """
   /* Status/Severity/Check/Region are short, fixed-vocabulary values — read as data. */
   th.col-fixed, td.col-fixed { white-space: nowrap; }
   td.col-fixed { font-family: "JetBrains Mono", monospace; font-size: 11.5px; }
+  /* The remediation column is the action the reader takes, not a fact about the
+     account — give it the brand accent so it reads as "do this", not more data. */
+  td.col-fix { color: var(--aegis-accent-soft); }
   th {
     font-family: "JetBrains Mono", monospace; font-size: 10.5px; font-weight: 600;
     letter-spacing: 0.05em; text-transform: uppercase; color: var(--aegis-text-muted);
@@ -359,8 +365,15 @@ _HTML_STYLE = """
     body { padding: 0; min-height: auto; }
     .no-print { display: none !important; }
     .card, details.findings { max-width: 100%; }
+    /* A printed page can't scroll — let the table shrink to the page width
+       instead of forcing the horizontal scrollbar's min-width on paper. */
+    table { min-width: 0; font-size: 10.5px; }
+    /* ...and a shrunk fixed-vocabulary column (e.g. a 14-char region code)
+       must wrap instead of overflowing nowrap into the next column. */
+    td.col-fixed { white-space: normal; }
     .card { box-shadow: none; break-inside: avoid; page-break-inside: avoid; }
     .summary-line { color: var(--aegis-text); }
+    td.col-fix { color: var(--aegis-accent-strong); }
     footer { color: var(--aegis-text-muted); }
     footer a { color: var(--aegis-accent-strong); }
     footer code { color: var(--aegis-text); }
@@ -459,6 +472,7 @@ def render_html(report: Report, show_passed: bool = False, show_account_id: bool
         f'<td class="col-fixed">{html.escape(f.region)}</td>'
         f"<td>{html.escape(scrub(f.resource))}</td>"
         f"<td>{html.escape(scrub(f.details))}</td>"
+        f'<td class="col-fix">{html.escape(f.recommendation)}</td>'
         "</tr>"
         for f in findings
     )
@@ -469,13 +483,14 @@ def render_html(report: Report, show_passed: bool = False, show_account_id: bool
       <div class="table-scroll">
         <table>
           <colgroup>
-            <col style="width:8%"><col style="width:10%"><col style="width:9%">
-            <col style="width:17%"><col style="width:32%"><col style="width:24%">
+            <col style="width:7%"><col style="width:9%"><col style="width:9%">
+            <col style="width:11%"><col style="width:16%"><col style="width:21%">
+            <col style="width:27%">
           </colgroup>
           <thead><tr>
           <th class="col-fixed">Status</th><th class="col-fixed">Severity</th>
           <th class="col-fixed">Check</th><th class="col-fixed">Region</th>
-          <th>Resource</th><th>Details</th></tr></thead>
+          <th>Resource</th><th>Details</th><th>How to fix</th></tr></thead>
           <tbody>{rows}</tbody>
         </table>
       </div>

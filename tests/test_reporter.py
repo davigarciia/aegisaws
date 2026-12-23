@@ -136,3 +136,19 @@ def test_html_hides_the_verified_caveat_when_the_score_is_complete():
     report = Report(ACCOUNT_ID, ["us-east-1"], [finding("IAM-001", Severity.CRITICAL, Status.PASS)])
     rendered = render_html(report)
     assert "checks verified" not in rendered
+
+
+def test_html_shows_how_to_fix_each_failed_finding():
+    report = Report(ACCOUNT_ID, ["us-east-1"], [finding("IAM-001", Severity.CRITICAL, Status.FAIL)])
+    rendered = render_html(report)
+    assert "fix it" in rendered
+
+
+def test_html_fills_how_to_fix_on_every_row_including_passed_ones():
+    findings = [
+        finding("IAM-001", Severity.CRITICAL, Status.PASS, "bucket-a"),
+        finding("IAM-001", Severity.CRITICAL, Status.PASS, "bucket-b"),
+    ]
+    report = Report(ACCOUNT_ID, ["us-east-1"], findings)
+    rendered = render_html(report, show_passed=True)
+    assert rendered.count("fix it") == 2
